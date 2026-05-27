@@ -1,0 +1,110 @@
+# 🫁 Lungs Disease Diagnosis AI
+
+An AI-powered medical imaging assistant that analyzes frontal chest X-ray images to classify lung conditions into three distinct categories: **COVID-19**, **Normal**, and **Pneumonia**.
+
+This repository contains two main deployment interfaces:
+1. **Interactive Streamlit Dashboard**: A desktop-grade application built with **PyTorch** and **OpenCV** that includes **Grad-CAM heatmap attention maps** to visualize which areas of the lungs influenced the model's prediction.
+2. **Serverless Vercel Web Application**: A lightweight, cloud-optimized web application utilizing **ONNX Runtime** and a custom glassmorphic HTML5 interface for rapid serverless prediction in the browser.
+
+---
+
+## ✨ Features
+
+- **Custom CNN Architecture**: Trained with 9 convolutional blocks, batch normalization, and pooling layers to detect high-fidelity patterns.
+- **Grad-CAM Localization**: Automatically computes gradients relative to the final convolutional layer to produce attention maps, identifying potential areas of consolidation or ground-glass opacity (Streamlit only).
+- **ONNX Optimization**: Converts heavy PyTorch weight files (~800MB) to a highly compact ONNX format (~60KB) for sub-second serverless execution without large dependency footprints.
+- **Premium User Interfaces**: Sleek dark-mode aesthetic, particle backdrops, and animated progress/confidence bars.
+
+---
+
+## 📁 Repository Structure
+
+```
+Lungs-Disease-Diagnosis-master/
+├── vercel-deploy/          # Optimized production Vercel deployment package
+│   ├── api/
+│   │   └── predict.py      # Python serverless function (CORS & multipart handling)
+│   ├── model/
+│   │   └── best_model.onnx # Converted & verified ONNX model (60KB)
+│   ├── public/
+│   │   ├── index.html      # Premium glassmorphic interface
+│   │   ├── styles.css      # Custom dark theme & animations
+│   │   └── app.js          # File uploader and asynchronous API client
+│   ├── requirements.txt    # Minimal serverless Python dependencies (no PyTorch)
+│   └── vercel.json         # Vercel routing configuration
+├── notebook/               # Model training & extraction notebooks
+├── dataset/                # Dataset containing chest X-rays
+├── best_model.pth          # Original trained PyTorch model weights
+├── convert_to_onnx.py      # Conversion utility to map PyTorch model ➔ ONNX format
+├── streamlit_app.py        # Complete desktop dashboard containing Grad-CAM hooks
+└── README.md               # Main repository documentation
+```
+
+---
+
+## 🚀 Getting Started
+
+### 1. Prerequisite Installations
+
+Ensure you have Python 3.9+ installed. Install the general system dependencies:
+
+```bash
+pip install torch torchvision numpy opencv-python pillow streamlit onnxruntime
+```
+
+---
+
+### 2. Running the Streamlit App (Local Desktop Dashboard)
+
+The Streamlit app is the full-featured interface running on your local machine. It includes the original PyTorch model and the live **Grad-CAM** visualizer.
+
+To launch the app:
+```bash
+streamlit run streamlit_app.py
+```
+Open `http://localhost:8501` in your browser. You can upload an image or choose one of the predefined sample images from your dataset folder to observe prediction confidence and attention overlays.
+
+---
+
+### 3. Deploying the Serverless Web App (Vercel)
+
+The web app is structured inside `vercel-deploy/` and is fully self-contained. It leverages `best_model.onnx` instead of PyTorch to stay well within the Vercel serverless size limitations.
+
+#### Step 1: Exporting PyTorch to ONNX
+If you have retrained the model or want to re-verify the conversion:
+```bash
+python convert_to_onnx.py
+```
+This utility loads `best_model.pth`, translates the `AdaptiveAvgPool2d` layers to fixed pools compatible with ONNX Opsets, and compiles the model to `vercel-deploy/model/best_model.onnx`.
+
+#### Step 2: Deploying to Vercel
+1. Install the Vercel CLI:
+   ```bash
+   npm install -g vercel
+   ```
+2. Navigate to the deployment folder and run:
+   ```bash
+   cd vercel-deploy
+   vercel --prod
+   ```
+
+*(Alternatively, you can link the `vercel-deploy` directory to a new GitHub repository and connect it to your Vercel Dashboard to enable automated continuous deployments).*
+
+---
+
+## 🧠 Model Architecture & Preprocessing
+
+The model uses 9 convolutional layers that process a standard input tensor:
+
+$$\text{Shape: } (B, 3, 224, 224)$$
+
+Preprocessing follows standard ImageNet normalizations matching torchvision's pipeline:
+- **Resizing**: Scale the shortest side to $224$ pixels while maintaining aspect ratio.
+- **Center Crop**: Slice a $224 \times 224$ square from the center of the image.
+- **Normalization**: Standard scaling using $\mu = [0.485, 0.456, 0.406]$ and $\sigma = [0.229, 0.224, 0.225]$.
+
+---
+
+## ⚠️ Medical Disclaimer
+
+This software is developed for **educational and scientific research purposes only**. It has not received formal certification as a medical device or diagnostic application from regulatory agencies (such as the FDA or EMA). Predictions generated by this system are not a replacement for clinical evaluation, PCR testing, or expert radiological analysis by a qualified medical professional.
